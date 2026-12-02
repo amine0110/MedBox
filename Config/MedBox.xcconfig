@@ -1,0 +1,14 @@
+// MedBox build settings.
+//
+// Your own values (Apple team, bundle id, backup server, iPhone id) go in
+// Config/Local.xcconfig, which git ignores. Copy Config/Local.example.xcconfig
+// to start.
+
+DEVELOPMENT_TEAM =
+PRODUCT_BUNDLE_IDENTIFIER = com.example.medbox
+
+// Host and port of your backup server, without "http://" (xcconfig treats
+// "//" as a comment). Empty = no backup.
+MEDBOX_BACKUP_HOST =
+
+#include? "Local.xcconfig"

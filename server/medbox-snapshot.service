@@ -1,0 +1,8 @@
+[Unit]
+Description=Daily snapshot of the MedBox backup (keeps 60 days)
+
+[Service]
+Type=oneshot
+User=medbox
+ExecStart=/bin/sh -c 'mkdir -p /var/lib/medbox-backup/snapshots && tar -czf /var/lib/medbox-backup/snapshots/medbox-$(date +%%F).tar.gz -C /var/lib/medbox-backup --exclude=snapshots medicines photos trash 2>/dev/null; find /var/lib/medbox-backup/snapshots -name "medbox-*.tar.gz" -mtime +60 -delete'
+ReadWritePaths=/var/lib/medbox-backup

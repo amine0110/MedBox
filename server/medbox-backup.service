@@ -1,0 +1,21 @@
+[Unit]
+Description=MedBox app backup server
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+User=medbox
+Group=medbox
+Environment=MEDBOX_DATA=/var/lib/medbox-backup
+Environment=MEDBOX_PORT=8081
+ExecStart=/usr/bin/python3 /opt/medbox-backup/medbox_backup.py
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/medbox-backup
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

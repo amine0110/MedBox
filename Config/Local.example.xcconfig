@@ -1,0 +1,13 @@
+// Copy to Config/Local.xcconfig and fill in. That file is git-ignored.
+
+// Your Apple team id (Xcode > Settings > Accounts). A free account works.
+DEVELOPMENT_TEAM = ABCDE12345
+
+// Must be unique per Apple account.
+PRODUCT_BUNDLE_IDENTIFIER = com.yourname.medbox
+
+// Backup server reachable from the phone, e.g. over Tailscale.
+MEDBOX_BACKUP_HOST = my-server.my-tailnet.ts.net:8081
+
+// Only used by tools/reinstall.sh: `xcrun devicectl list devices`.
+MEDBOX_DEVICE_ID = 00000000-0000000000000000
