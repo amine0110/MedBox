@@ -83,6 +83,11 @@ xcode_signed_in() {
 if ! mac_in_use; then
   log "Mac asleep or locked, trying again in an hour"; exit 0
 fi
+# A free account only makes a profile for an iPhone it can see, so build only
+# when the phone is reachable (unlocked, same Wi-Fi or plugged in).
+if ! xcrun devicectl device info details --device "$DEVICE" --timeout 30 >/dev/null 2>&1; then
+  log "iPhone not reachable, trying again in an hour"; exit 0
+fi
 if ! xcode_signed_in; then
   log "Xcode is signed out of the Apple account"
   alert_once "Xcode is signed out of your Apple account. Open Xcode > Settings > Accounts and sign in again."
@@ -99,7 +104,7 @@ done
 
 log "building"
 if ! xcodebuild -project "$PROJ/MedBox.xcodeproj" -scheme MedBox -configuration Debug \
-     -destination "generic/platform=iOS" -derivedDataPath "$WORK/build" -allowProvisioningUpdates -quiet build; then
+     -destination "id=$DEVICE" -derivedDataPath "$WORK/build" -allowProvisioningUpdates -quiet build; then
   log "build failed"; notify "Build failed. See ~/Library/Logs/medbox-reinstall.log."; exit 1
 fi
 
