@@ -9,24 +9,16 @@
 		<string>/bin/zsh</string>
 		<string>__HOME__/Library/Application Support/MedBoxReinstall/reinstall.sh</string>
 	</array>
+	<key>StandardErrorPath</key>
+	<string>__HOME__/Library/Logs/medbox-reinstall.log</string>
+	<key>StandardOutPath</key>
+	<string>__HOME__/Library/Logs/medbox-reinstall.log</string>
 	<key>StartCalendarInterval</key>
 	<array>
 		<dict>
-			<key>Hour</key>
-			<integer>9</integer>
 			<key>Minute</key>
-			<integer>55</integer>
-		</dict>
-		<dict>
-			<key>Hour</key>
-			<integer>21</integer>
-			<key>Minute</key>
-			<integer>55</integer>
+			<integer>50</integer>
 		</dict>
 	</array>
-	<key>StandardOutPath</key>
-	<string>__HOME__/Library/Logs/medbox-reinstall.log</string>
-	<key>StandardErrorPath</key>
-	<string>__HOME__/Library/Logs/medbox-reinstall.log</string>
 </dict>
 </plist>

@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Rebuilds MedBox and reinstalls it on the iPhone (over Wi-Fi or cable) when
 # the free-account signature is about to expire (≤ 2 days left). Run by launchd
-# twice a day (9:55 and 21:55); `--force` reinstalls now.
+# every hour; `--force` reinstalls now.
 # Medicines saved in the app are kept.
 #
 # macOS doesn't let background jobs read ~/Documents, so the scheduled run
@@ -45,12 +45,48 @@ if [[ -z "$DEVICE" || -z "$BUNDLE" ]]; then
   exit 1
 fi
 
+# A build that couldn't reach the iPhone: install it now if the phone is here.
+IPHONE_PENDING="$WORK/.iphone-install-pending"
+if [[ -f "$IPHONE_PENDING" && "${1:-}" != "--force" ]]; then
+  if xcrun devicectl device install app --device "$DEVICE" "$APP" >/dev/null 2>&1; then
+    rm -f "$IPHONE_PENDING"; log "installed on the iPhone (retry)"; notify "Reinstalled on your iPhone."
+  else
+    log "iPhone retry: not reachable"
+  fi
+fi
+
 if [[ "${1:-}" != "--force" && -f "$APP/embedded.mobileprovision" ]]; then
   left=$(days_left "$APP/embedded.mobileprovision")
   if [[ -n "$left" && "$left" -gt 2 ]]; then
     log "$left days left, nothing to do"
     exit 0
   fi
+fi
+
+# --- Only use Xcode's Apple account when the Mac is really in use. ---
+# During a "DarkWake" (Mac asleep, woken for a few seconds) or with the screen
+# locked, Xcode can't read the account from the keychain and drops it, which
+# breaks every app (seen on 5 and 11 Dec 2026). So wait for an awake Mac.
+alert_once() { # a notification at most every 6 hours
+  local stamp="$WORK/.last-alert"
+  if [[ ! -f "$stamp" || -n "$(find "$stamp" -mmin +360 2>/dev/null)" ]]; then notify "$1"; touch "$stamp"; fi
+}
+mac_in_use() {
+  pmset -g systemstate 2>/dev/null | grep -q "Capabilities are:.*Graphics" || return 1
+  ioreg -n Root -d1 2>/dev/null | grep -q '"CGSSessionScreenIsLocked" = Yes' && return 1
+  security show-keychain-info "$HOME/Library/Keychains/login.keychain-db" >/dev/null 2>&1 || return 1
+  return 0
+}
+xcode_signed_in() {
+  defaults export com.apple.dt.Xcode - 2>/dev/null | python3 -c 'import plistlib,sys; d=plistlib.loads(sys.stdin.buffer.read()).get("DVTDeveloperAccountManagerAppleIDLists",{}); sys.exit(0 if any(d.values()) else 1)'
+}
+if ! mac_in_use; then
+  log "Mac asleep or locked, trying again in an hour"; exit 0
+fi
+if ! xcode_signed_in; then
+  log "Xcode is signed out of the Apple account"
+  alert_once "Xcode is signed out of your Apple account. Open Xcode > Settings > Accounts and sign in again."
+  exit 1
 fi
 
 # Drop this app's cached profiles that expire soon, so Xcode makes a fresh 7-day one.
@@ -63,16 +99,18 @@ done
 
 log "building"
 if ! xcodebuild -project "$PROJ/MedBox.xcodeproj" -scheme MedBox -configuration Debug \
-     -destination "id=$DEVICE" -derivedDataPath "$WORK/build" -allowProvisioningUpdates -quiet build; then
+     -destination "generic/platform=iOS" -derivedDataPath "$WORK/build" -allowProvisioningUpdates -quiet build; then
   log "build failed"; notify "Build failed. See ~/Library/Logs/medbox-reinstall.log."; exit 1
 fi
 
 log "installing"
 if ! xcrun devicectl device install app --device "$DEVICE" "$APP" >/dev/null 2>&1; then
   log "iPhone not reachable"
+  touch "$IPHONE_PENDING"
   notify "Couldn't reach your iPhone. Unlock it on the same Wi-Fi as the Mac (or plug it in). I'll retry later."
   exit 1
 fi
 
+rm -f "$IPHONE_PENDING"
 log "installed, good for $(days_left "$APP/embedded.mobileprovision") days"
 notify "MedBox reinstalled on your iPhone. Good for 7 more days."
