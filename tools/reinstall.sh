@@ -85,7 +85,12 @@ if ! mac_in_use; then
 fi
 # A free account only makes a profile for an iPhone it can see, so build only
 # when the phone is reachable (unlocked, same Wi-Fi or plugged in).
-if ! xcrun devicectl device info details --device "$DEVICE" --timeout 30 >/dev/null 2>&1; then
+iphone_reachable() { # "info details" succeeds even when the phone is away, so read its state
+  local j="$WORK/.device.json"
+  xcrun devicectl device info details --device "$DEVICE" --timeout 30 --json-output "$j" >/dev/null 2>&1 || return 1
+  python3 -c 'import json,sys; r=json.load(open(sys.argv[1])).get("result",{}); c=r.get("connectionProperties",{}); sys.exit(0 if c.get("tunnelState")=="connected" or r.get("deviceProperties",{}).get("ddiServicesAvailable") else 1)' "$j"
+}
+if ! iphone_reachable; then
   log "iPhone not reachable, trying again in an hour"; exit 0
 fi
 if ! xcode_signed_in; then
